@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigiKalkulačka — Kalkulace bez kompromisů</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #000000;
+    --accent: #D5FE9D;
+    --white: #ffffff;
+    --gray: #1a1a1a;
+    --gray2: #2e2e2e;
+    --text-muted: #888;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: fixed; pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.3s, height 0.3s;
+    mix-blend-mode: difference;
+  }
+  .cursor-follower {
+    width: 40px; height: 40px;
+    border: 1px solid rgba(213,254,157,0.4);
+    border-radius: 50%;
+    position: fixed; pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: left 0.15s ease, top 0.15s ease, width 0.3s, height 0.3s;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 60px;
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    background: rgba(0,0,0,0.6);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    padding: 11px 22px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    cursor: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .nav-cta:hover { transform: scale(1.04); box-shadow: 0 0 30px rgba(213,254,157,0.3); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 120px 60px 80px;
+    position: relative; overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 600px 400px at 80% 50%, rgba(213,254,157,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 300px 300px at 20% 80%, rgba(213,254,157,0.04) 0%, transparent 60%);
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(213,254,157,0.08);
+    border: 1px solid rgba(213,254,157,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 13px; font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 32px;
+    width: fit-content;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-tag::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100%{opacity:1;transform:scale(1)}
+    50%{opacity:0.4;transform:scale(1.4)}
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(52px, 8vw, 110px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    max-width: 900px;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--accent);
+    display: block;
+  }
+  .hero-sub {
+    max-width: 480px;
+    color: var(--text-muted);
+    font-size: 18px;
+    line-height: 1.6;
+    font-weight: 300;
+    margin-top: 28px;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-actions {
+    display: flex; gap: 16px; align-items: center;
+    margin-top: 44px;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    padding: 16px 36px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: none;
+    transition: transform 0.2s, box-shadow 0.3s;
+    display: inline-flex; align-items: center; gap: 10px;
+    text-decoration: none;
+  }
+  .btn-primary:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 50px rgba(213,254,157,0.35);
+  }
+  .btn-primary svg { transition: transform 0.2s; }
+  .btn-primary:hover svg { transform: translateX(4px); }
+  .btn-secondary {
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-secondary:hover { color: var(--white); }
+  .hero-stats {
+    display: flex; gap: 48px;
+    margin-top: 80px;
+    padding-top: 40px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    animation: fadeUp 0.8s 0.4s ease both;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(24px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  /* SECTIONS */
+  section {
+    padding: 120px 60px;
+    position: relative;
+  }
+  .section-tag {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 4vw, 56px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    max-width: 600px;
+  }
+
+  /* HOW IT WORKS */
+  .how {
+    background: var(--gray);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .how-header { margin-bottom: 72px; }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+  .step {
+    background: var(--black);
+    padding: 52px 44px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .step:hover { background: rgba(213,254,157,0.03); }
+  .step::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: transparent;
+    transition: background 0.3s;
+  }
+  .step:hover::before { background: var(--accent); }
+  .step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 80px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.04);
+    line-height: 1;
+    position: absolute; top: 20px; right: 30px;
+    transition: color 0.3s;
+  }
+  .step:hover .step-num { color: rgba(213,254,157,0.06); }
+  .step-icon {
+    width: 52px; height: 52px;
+    background: rgba(213,254,157,0.08);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 28px;
+    font-size: 24px;
+    transition: background 0.3s;
+  }
+  .step:hover .step-icon { background: rgba(213,254,157,0.14); }
+  .step h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  .step p {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  /* BENEFITS */
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin-top: 64px;
+  }
+  .benefit {
+    background: var(--gray);
+    padding: 52px 48px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .benefit::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0;
+    width: 0; height: 1px;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+  .benefit:hover::after { width: 100%; }
+  .benefit-icon {
+    font-size: 32px;
+    margin-bottom: 24px;
+    display: block;
+  }
+  .benefit h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: -0.02em;
+  }
+  .benefit p {
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+  .benefit-cta {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 20px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: gap 0.2s;
+  }
+  .benefit-cta:hover { gap: 10px; }
+
+  /* CONTACT */
+  .contact {
+    background: var(--gray);
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .contact-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+  .contact-info h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 3.5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 24px;
+  }
+  .contact-info p {
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1.65;
+    font-weight: 300;
+    margin-bottom: 40px;
+  }
+  .contact-detail {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .contact-detail-icon {
+    width: 38px; height: 38px; min-width: 38px;
+    background: rgba(213,254,157,0.08);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .contact-detail-text span {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+  }
+  .contact-detail-text strong {
+    font-size: 15px;
+    font-weight: 400;
+  }
+  form { display: flex; flex-direction: column; gap: 16px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 8px;
+  }
+  input, textarea, select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 15px 18px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 300;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: none;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    background: rgba(213,254,157,0.04);
+  }
+  textarea { resize: vertical; min-height: 120px; }
+  select option { background: #1a1a1a; }
+  .form-submit {
+    background: var(--accent);
+    color: var(--black);
+    border: none;
+    padding: 16px 36px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: none;
+    transition: transform 0.2s, box-shadow 0.3s;
+    width: 100%;
+    margin-top: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .form-submit:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 40px rgba(213,254,157,0.3);
+  }
+  .form-success {
+    display: none;
+    background: rgba(213,254,157,0.08);
+    border: 1px solid rgba(213,254,157,0.3);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--black);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 60px 60px 40px;
+  }
+  .footer-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 48px;
+    margin-bottom: 60px;
+  }
+  .footer-brand p {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.7;
+    font-weight: 300;
+    margin-top: 16px;
+    max-width: 260px;
+  }
+  .footer-col h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 20px;
+    color: var(--white);
+  }
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+  .footer-col ul a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 300;
+    transition: color 0.2s;
+  }
+  .footer-col ul a:hover { color: var(--white); }
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 28px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .footer-bottom p {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 300;
+  }
+  .footer-bottom p a { color: var(--accent); text-decoration: none; }
+  .social-links { display: flex; gap: 16px; }
+  .social-link {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
+    font-size: 16px;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .social-link:hover {
+    background: rgba(213,254,157,0.12);
+    transform: translateY(-2px);
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 20px 28px; }
+    .nav-links { display: none; }
+    .hero, section { padding-left: 28px; padding-right: 28px; }
+    .steps { grid-template-columns: 1fr; }
+    .benefits-grid { grid-template-columns: 1fr; }
+    .contact-inner { grid-template-columns: 1fr; gap: 48px; }
+    .footer-top { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    footer { padding: 48px 28px 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-follower" id="cursorFollower"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">DigiKal<span>kulačka</span></a>
+  <ul class="nav-links">
+    <li><a href="#how">Jak to funguje</a></li>
+    <li><a href="#benefits">Výhody</a></li>
+    <li><a href="#contact">Kontakt</a></li>
+  </ul>
+  <button class="nav-cta">Vyzkoušet zdarma →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-tag">✦ Digitální kalkulace nové generace</div>
+  <h1>Kalkulace,<em>která pracuje za vás.</em></h1>
+  <p class="hero-sub">DigiKalkulačka je chytrý online nástroj, který okamžitě spočítá ceny, marže, splátky nebo rozpočty — bez Excelu, bez chyb, bez zbytečné práce.</p>
+  <div class="hero-actions">
+    <a href="#contact" class="btn-primary">
+      Vyzkoušet zdarma
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+    <a href="#how" class="btn-secondary">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="9" r="8" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M7 9l2 2 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Zjistit více
+    </a>
+  </div>
+  <div class="hero-stats">
+    <div>
+      <div class="stat-num">12K+</div>
+      <div class="stat-label">Spokojených klientů</div>
+    </div>
+    <div>
+      <div class="stat-num">4.9★</div>
+      <div class="stat-label">Hodnocení</div>
+    </div>
+    <div>
+      <div class="stat-num">99.9%</div>
+      <div class="stat-label">Dostupnost</div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how">
+  <div class="how-header reveal">
+    <div class="section-tag">Jak to funguje</div>
+    <h2 class="section-title">Tři kroky k výsledku.</h2>
+  </div>
+  <div class="steps">
+    <div class="step reveal">
+      <div class="step-num">01</div>
+      <div class="step-icon">🎯</div>
+      <h3>Vyberte šablonu</h3>
+      <p>Z knihovny předpřipravených kalkulaček si vyberte tu, která odpovídá vašemu případu — cena, marže, splátka, DPH nebo vlastní vzorec.</p>
+    </div>
+    <div class="step reveal" style="transition-delay:0.1s">
+      <div class="step-num">02</div>
+      <div class="step-icon">⌨️</div>
+      <h3>Zadejte hodnoty</h3>
+      <p>Jednoduše vyplňte vstupní pole. Kalkulačka automaticky přepočítá výsledky v reálném čase — žádné čekání, žádné odeslání formuláře.</p>
+    </div>
+    <div class="step reveal" style="transition-delay:0.2s">
+      <div class="step-num">03</div>
+      <div class="step-icon">📤</div>
+      <h3>Sdílejte nebo exportujte</h3>
+      <p>Výsledek stáhněte jako PDF, sdílejte odkazem se zákazníkem nebo rovnou vložte na svůj web jako embed widget.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS -->
+<section id="benefits">
+  <div class="reveal">
+    <div class="section-tag">Proč my</div>
+    <h2 class="section-title">Čtyři důvody, proč nás milují.</h2>
+  </div>
+  <div class="benefits-grid">
+    <div class="benefit reveal">
+      <span class="benefit-icon">⚡</span>
+      <h3>Výsledky okamžitě</h3>
+      <p>Žádné načítání, žádné čekání. Výpočty probíhají přímo v prohlížeči — výsledek se mění s každým stiskem klávesy.</p>
+      <a href="#" class="benefit-cta">Vyzkoušet demo →</a>
+    </div>
+    <div class="benefit reveal" style="transition-delay:0.1s">
+      <span class="benefit-icon">🧩</span>
+      <h3>Embed na váš web</h3>
+      <p>Vložte kalkulačku na vlastní stránky jediným řádkem kódu. Plně responzivní, bez závislostí, bez cookiebanneru.</p>
+      <a href="#" class="benefit-cta">Jak to funguje →</a>
+    </div>
+    <div class="benefit reveal" style="transition-delay:0.15s">
+      <span class="benefit-icon">🎨</span>
+      <h3>Váš branding</h3>
+      <p>Přizpůsobte barvy, font i logo. DigiKalkulačka vypadá přesně tak, jak chcete — jako součást vašeho produktu.</p>
+      <a href="#" class="benefit-cta">Ukázky designu →</a>
+    </div>
+    <div class="benefit reveal" style="transition-delay:0.2s">
+      <span class="benefit-icon">📊</span>
+      <h3>Analytika a leady</h3>
+      <p>Zjistěte, co uživatelé počítají. Sbírejte kontakty přímo z kalkulačky a propojte s vaším CRM nebo Mailchimpem.</p>
+      <a href="#" class="benefit-cta">Integrace →</a>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <div class="contact-inner">
+    <div class="contact-info reveal">
+      <div class="section-tag">Kontakt</div>
+      <h2>Začněte počítat chytřeji.</h2>
+      <p>Chcete demo, vlastní šablonu nebo jednoduše vyzkoušet produkt? Napište nám — odpovíme do 24 hodin.</p>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">📧</div>
+        <div class="contact-detail-text">
+          <span>Email</span>
+          <strong>info@digikalkulacka.cz</strong>
+        </div>
+      </div>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">📞</div>
+        <div class="contact-detail-text">
+          <span>Telefon</span>
+          <strong>+420 777 666 555</strong>
+        </div>
+      </div>
+      <div class="contact-detail">
+        <div class="contact-detail-icon">📍</div>
+        <div class="contact-detail-text">
+          <span>Adresa</span>
+          <strong>Praha, Česká republika</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" style="transition-delay:0.15s">
+      <form id="contactForm">
+        <div class="form-row">
+          <div>
+            <label for="name">Jméno</label>
+            <input type="text" id="name" name="name" placeholder="Jan Novák" required>
+          </div>
+          <div>
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" placeholder="jan@email.cz" required>
+          </div>
+        </div>
+        <div>
+          <label for="subject">Zájem</label>
+          <select id="subject" name="subject">
+            <option value="">Vyberte možnost…</option>
+            <option>Chci vyzkoušet zdarma</option>
+            <option>Demo ukázka</option>
+            <option>Embed na web</option>
+            <option>Vlastní kalkulačka na míru</option>
+            <option>Jiné</option>
+          </select>
+        </div>
+        <div>
+          <label for="message">Zpráva</label>
+          <textarea id="message" name="message" placeholder="Jak vám můžeme pomoct?"></textarea>
+        </div>
+        <button type="submit" class="form-submit">
+          Odeslat zprávu
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="form-success" id="formSuccess">
+          ✓ Zpráva odeslána! Ozveme se vám do 24 hodin.
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <a href="#" class="logo">DigiKal<span>kulačka</span></a>
+      <p>Chytré digitální kalkulačky pro firmy i jednotlivce. Počítejte rychle, sdílejte snadno.</p>    </div>
+    <div class="footer-col">
+      <h4>Produkt</h4>
+      <ul>
+        <li><a href="#">Funkce</a></li>
+        <li><a href="#">Ceník</a></li>
+        <li><a href="#">Changelog</a></li>
+        <li><a href="#">Roadmap</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Firma</h4>
+      <ul>
+        <li><a href="#">O nás</a></li>
+        <li><a href="#">Blog</a></li>
+        <li><a href="#">Kariéra</a></li>
+        <li><a href="#">Kontakt</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Právní</h4>
+      <ul>
+        <li><a href="#">Podmínky</a></li>
+        <li><a href="#">Ochrana dat</a></li>
+        <li><a href="#">Cookie policy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 DigiKalkulačka s.r.o. — Vytvořeno s ❤️ v <a href="#">Praze</a></p>
+    <div class="social-links">
+      <a href="#" class="social-link" aria-label="LinkedIn">in</a>
+      <a href="#" class="social-link" aria-label="Twitter">𝕏</a>
+      <a href="#" class="social-link" aria-label="Instagram">◎</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const follower = document.getElementById('cursorFollower');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    follower.style.left = e.clientX + 'px';
+    follower.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('a,button,input,textarea,select').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.width = '20px'; cursor.style.height = '20px';
+      follower.style.width = '60px'; follower.style.height = '60px';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.width = '12px'; cursor.style.height = '12px';
+      follower.style.width = '40px'; follower.style.height = '40px';
+    });
+  });
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Form submit
+  document.getElementById('contactForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = this.querySelector('.form-submit');
+    btn.textContent = 'Odesílám…';
+    btn.disabled = true;
+    setTimeout(() => {
+      this.reset();
+      btn.style.display = 'none';
+      document.getElementById('formSuccess').style.display = 'block';
+    }, 1200);
+  });
+
+  // Smooth scroll for CTA
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+    });
+  });
+</script>
+</body>
+</html>
